@@ -62,6 +62,17 @@ RUN git clone --depth 1 --branch ${HERMES_REF} https://github.com/NousResearch/h
 # - We keep ui-tui/ entirely (node_modules + dist + src) so HERMES_TUI_DIR
 #   can point at it (see below).
 
+# SurrealDB tooling: the `surreal` CLI (database client) and `surrealmcp` (MCP
+# server) — both used by the agent to query and manage the SurrealDB instance.
+# - `surreal` is fetched via the official installer, which writes to
+#   /usr/local/bin/surreal and picks the right linux/{amd64,arm64} build.
+# - `surrealmcp` is copied straight out of surrealdb/surrealmcp:latest (the
+#   image's only executable lives at /surrealmcp). Multi-stage COPY resolves
+#   the architecture from the build platform's manifest, so this works on
+#   both arm64 and amd64 Railway builders.
+RUN curl -fsSL https://install.surrealdb.com | sh && surreal version
+COPY --from=surrealdb/surrealmcp:latest /surrealmcp /usr/local/bin/surrealmcp
+
 COPY requirements.txt /app/requirements.txt
 RUN uv pip install --system --no-cache -r /app/requirements.txt
 
